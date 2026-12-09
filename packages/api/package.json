@@ -16,6 +16,7 @@
     "@orpc/zod": "catalog:",
     "@ftc-36752/auth": "workspace:*",
     "@ftc-36752/db": "workspace:*",
+    "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
