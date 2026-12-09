@@ -1,0 +1,43 @@
+name: ftc-36752-apps
+
+services:
+  traccar:
+    container_name: traccar
+    image: traccar/traccar:latest
+    restart: unless-stopped
+    environment:
+      CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
+      EVENT_FORWARD_ENABLE: "true"
+      EVENT_FORWARD_URL: http://host.docker.internal:3000/api/where/webhook
+      EVENT_FORWARD_HEADER: "Authorization: Bearer ${TRACCAR_WEBHOOK_SECRET}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5055:5055"
+      - "8082:8082"
+    volumes:
+      - traccar_logs:/opt/traccar/logs
+      - traccar_data:/opt/traccar/data
+
+  postgres:
+    container_name: postgres
+    image: postgres:18
+    environment:
+      POSTGRES_DB: apps
+      POSTGRES_USER: apps
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  traccar_logs:
+  traccar_data:

@@ -30,7 +30,9 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "turbo run dev",
+  	"dev": "turbo run dev dev:infra",
+    "dev:infra": "docker compose --env-file .env --env-file apps/server/.env -f compose.dev.yml up",
+    "test": "turbo run test",
     "build": "turbo run build",
     "check-types": "turbo run check-types",
     "dev:web": "turbo run dev -F web --",
