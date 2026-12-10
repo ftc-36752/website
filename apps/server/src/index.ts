@@ -15,7 +15,7 @@ import { createContext } from "./context";
 import { ENV } from "./env.server";
 import { auth, db } from "./services";
 import { people, zoneMemberships } from "@ftc-36752/db/schema/where";
-import { traccarWebhookPayloadSchema } from "./traccar-webhook.schema";
+import { traccarWebhookPayloadSchema, type TraccarDevice } from "./traccar-webhook.schema";
 
 const app = new Hono();
 
@@ -116,13 +116,7 @@ app.post("/api/where/webhook", async (c) => {
     const eventTime = new Date(event.eventTime);
     const zoneName = geofence?.name ?? "Unknown zone";
 
-    await db
-      .insert(people)
-      .values({ deviceId: device.id, personName: device.name })
-      .onConflictDoUpdate({
-        target: people.deviceId,
-        set: { personName: device.name, updatedAt: new Date() },
-      });
+    await upsertUser(device, true);
 
     await db
       .insert(zoneMemberships)
@@ -141,13 +135,7 @@ app.post("/api/where/webhook", async (c) => {
   } else if (event.type === "geofenceExit") {
     const eventTime = new Date(event.eventTime);
 
-    await db
-      .insert(people)
-      .values({ deviceId: device.id, personName: device.name })
-      .onConflictDoUpdate({
-        target: people.deviceId,
-        set: { personName: device.name, updatedAt: new Date() },
-      });
+    await upsertUser(device, true);
 
     await db
       .delete(zoneMemberships)
@@ -159,15 +147,7 @@ app.post("/api/where/webhook", async (c) => {
         ),
       );
   } else if (event.type === "deviceOffline" || event.type === "deviceOnline") {
-    const online = event.type === "deviceOnline";
-
-    await db
-      .insert(people)
-      .values({ deviceId: device.id, personName: device.name, online })
-      .onConflictDoUpdate({
-        target: people.deviceId,
-        set: { personName: device.name, online, updatedAt: new Date() },
-      });
+    await upsertUser(device, event.type === "deviceOnline")
   }
 
   return c.json({ ok: true });
@@ -178,6 +158,24 @@ function isValidToken(header: string | undefined, expected: string): boolean {
   const provided = Buffer.from(header);
   const target = Buffer.from(`Bearer ${expected}`);
   return provided.length === target.length && timingSafeEqual(provided, target);
+}
+
+async function upsertUser(device: TraccarDevice, online: boolean) {
+  await db
+    .insert(people)
+    .values({
+      deviceId: device.id,
+      personName: device.name,
+      online,
+    })
+    .onConflictDoUpdate({
+      target: people.deviceId,
+      set: {
+        personName: device.name,
+        online,
+        updatedAt: new Date(),
+      },
+    });
 }
 
 export default app;

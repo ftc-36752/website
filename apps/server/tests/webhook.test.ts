@@ -114,4 +114,12 @@ describe("where webhook", () => {
     await send("deviceOnline");
     expect(await location()).toMatchObject({ online: true, zoneName: VENUE.name });
   });
+
+  it("sets the person online when a geofence event arrives while offline", async () => {
+    await send("deviceOffline");
+    expect((await location()).online).toBe(false);
+
+    await send("geofenceEnter", PITS);
+    expect(await location()).toMatchObject({ online: true, zoneName: PITS.name });
+  });
 });
