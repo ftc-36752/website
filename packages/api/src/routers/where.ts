@@ -1,22 +1,20 @@
 import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
-import z from "zod";
 
 import { people, zoneMemberships } from "@ftc-36752/db/schema/where";
 
-import { publicProcedure, numericIdArrayParam } from "../index";
+import { o, publicProcedure } from "../index";
+import { locationInputSchema, locationOutputSchema } from "./where.schema";
 
-export const whereRouter = {
+export const whereRouter = o.tag("Where API").router({
   locations: publicProcedure
-    .route({ method: "GET" })
-    .input(
-      z.object({
-        deviceIds: numericIdArrayParam,
-        zoneName: z.string().trim().min(1).optional(),
-        onlineOnly: z.enum(["true", "false"])
-          .optional()
-          .transform((v) => v === "true"),
-      }).optional(),
-    )
+    .route({
+      method: "GET",
+      summary: "Current person locations",
+      description:
+        "Every tracked person with their current (innermost) zone, newest zone first.",
+    })
+    .input(locationInputSchema)
+    .output(locationOutputSchema)
     .handler(({ context, input }) => {
       const currentZone = context.db
         .selectDistinctOn([zoneMemberships.deviceId], {
@@ -57,4 +55,4 @@ export const whereRouter = {
         .where(filters.length ? and(...filters) : undefined)
         .orderBy(people.personName);
     }),
-};
+});
