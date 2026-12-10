@@ -15,6 +15,7 @@ import { createContext } from "./context";
 import { ENV } from "./env.server";
 import { auth, db } from "./services";
 import { people, zoneMemberships } from "@ftc-36752/db/schema/where";
+import { traccarWebhookPayloadSchema } from "./traccar-webhook.schema";
 
 const app = new Hono();
 
@@ -102,9 +103,16 @@ app.post("/api/where/webhook", async (c) => {
     return c.json({ error: "Unauthorized" }, 401);
   }
 
-  const { event, device, geofence } = await c.req.json();
+  const rawBody = await c.req.json().catch(() => null);
+  const parsed = traccarWebhookPayloadSchema.safeParse(rawBody);
 
-  if (event?.type === "geofenceEnter") {
+  if (!parsed.success) {
+    return c.json({ error: "Invalid payload", issues: parsed.error.issues }, 400);
+  }
+
+  const { event, device, geofence } = parsed.data;
+
+  if (event.type === "geofenceEnter") {
     const eventTime = new Date(event.eventTime);
     const zoneName = geofence?.name ?? "Unknown zone";
 
@@ -130,7 +138,7 @@ app.post("/api/where/webhook", async (c) => {
         set: { personName: device.name, zoneName, enteredAt: eventTime },
         setWhere: lt(zoneMemberships.enteredAt, eventTime),
       });
-  } else if (event?.type === "geofenceExit") {
+  } else if (event.type === "geofenceExit") {
     const eventTime = new Date(event.eventTime);
 
     await db
@@ -150,7 +158,7 @@ app.post("/api/where/webhook", async (c) => {
           lt(zoneMemberships.enteredAt, eventTime),
         ),
       );
-  } else if (event?.type === "deviceOffline" || event?.type === "deviceOnline") {
+  } else if (event.type === "deviceOffline" || event.type === "deviceOnline") {
     const online = event.type === "deviceOnline";
 
     await db
@@ -171,6 +179,5 @@ function isValidToken(header: string | undefined, expected: string): boolean {
   const target = Buffer.from(`Bearer ${expected}`);
   return provided.length === target.length && timingSafeEqual(provided, target);
 }
-
 
 export default app;
