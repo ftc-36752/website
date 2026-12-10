@@ -5,7 +5,9 @@ import z from "zod";
 
 export const o = os.$context<Context>();
 
-export const publicProcedure = o;
+export const publicProcedure = o.errors({
+ BAD_REQUEST: { status: 400, message: "Bad request" },
+});
 
 const requireAuth = o.middleware(async ({ context, next }) => {
   if (!context.session?.user) {
