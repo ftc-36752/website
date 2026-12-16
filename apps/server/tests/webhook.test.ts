@@ -7,18 +7,19 @@ import { ENV } from "../src/env.server";
 import app from "../src/index";
 import { db } from "../src/services";
 
-// Fake Traccar identifiers so the test never touches a real tracker or device.
 const DEVICE_ID = 990001;
 const PERSON = "Test Runner";
-const VENUE = { id: 990011, name: "Test Venue" };
-const PITS = { id: 990012, name: "Test Pits" };
+const VENUE = { id: 990011, name: "Test Venue", attributes: { priority: 0 } };
+const PITS = { id: 990012, name: "Test Pits", attributes: { priority: 1 } };
 const TOKEN = ENV.TRACCAR_WEBHOOK_SECRET;
+
+type Geofence = { id: number; name: string; attributes?: Record<string, unknown> };
 
 let clock = Date.parse("2026-01-01T00:00:00.000Z");
 let seq = 0;
 const tick = () => new Date((clock += 1000)).toISOString();
 
-function payload(type: string, geofence?: { id: number; name: string }) {
+function payload(type: string, geofence?: Geofence) {
   return {
     event: {
       id: ++seq,
@@ -32,12 +33,8 @@ function payload(type: string, geofence?: { id: number; name: string }) {
   };
 }
 
-async function send(
-  type: string,
-  geofence?: { id: number; name: string },
-  token: string | null = TOKEN,
-) {
-  return app.request("http://localhost/api/where/webhook", {
+async function send(type: string, geofence?: Geofence, token: string | null = TOKEN) {
+  return app.request("http://localhost/api/where/webhook/event", {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -47,12 +44,27 @@ async function send(
   });
 }
 
+async function sendPosition(fixTime: string, token: string | null = TOKEN) {
+  return app.request("http://localhost/api/where/webhook/position", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      position: { id: ++seq, deviceId: DEVICE_ID, fixTime },
+      device: { id: DEVICE_ID, name: PERSON },
+    }),
+  });
+}
+
 async function location() {
   const res = await app.request(`http://localhost/api/where/locations?deviceIds=${DEVICE_ID}`);
   const rows = (await res.json()) as Array<{
     personName: string;
     online: boolean;
     zoneName: string | null;
+    updatedAt: string;
   }>;
   const row = rows[0];
   if (!row) throw new Error(`no location row for device ${DEVICE_ID}`);
@@ -104,6 +116,19 @@ describe("where webhook", () => {
     expect((await location()).zoneName).toBeNull();
   });
 
+  it("prefers the higher-priority zone even when an outer zone re-fires later", async () => {
+    await reset();
+
+    await send("geofenceEnter", VENUE);
+    await send("geofenceEnter", PITS);
+    expect((await location()).zoneName).toBe(PITS.name);
+
+    await send("geofenceEnter", VENUE);
+    expect((await location()).zoneName).toBe(PITS.name);
+
+    await reset();
+  });
+
   it("tracks device online/offline without losing the last zone", async () => {
     await send("geofenceEnter", VENUE);
     expect((await location()).online).toBe(true);
@@ -121,5 +146,17 @@ describe("where webhook", () => {
 
     await send("geofenceEnter", PITS);
     expect(await location()).toMatchObject({ online: true, zoneName: PITS.name });
+  });
+
+  it("records last-seen from a position forward and marks the device online", async () => {
+    await send("deviceOffline");
+    expect((await location()).online).toBe(false);
+
+    const fixTime = "2026-03-01T10:00:00.000Z";
+    expect((await sendPosition(fixTime)).status).toBe(200);
+
+    const row = await location();
+    expect(row.online).toBe(true);
+    expect(row.updatedAt).toBe(fixTime);
   });
 });
