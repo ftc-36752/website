@@ -7,9 +7,13 @@ services:
     restart: unless-stopped
     environment:
       CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
-      EVENT_FORWARD_ENABLE: "true"
-      EVENT_FORWARD_URL: http://host.docker.internal:3000/api/where/webhook
+      EVENT_FORWARD_URL: http://host.docker.internal:3000/api/where/webhook/event
       EVENT_FORWARD_HEADER: "Authorization: Bearer ${TRACCAR_WEBHOOK_SECRET}"
+      FORWARD_TYPE: "json"
+      FORWARD_URL: http://host.docker.internal:3000/api/where/webhook/position
+      FORWARD_HEADER: "Authorization: Bearer ${TRACCAR_WEBHOOK_SECRET}"
+      FILTER_ENABLE: "true"
+      FILTER_ACCURACY: 30
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
