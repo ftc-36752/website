@@ -1,0 +1,3 @@
+{
+  "extends": "@ftc-36752/config/tsconfig.base.json"
+}
