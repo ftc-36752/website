@@ -1,0 +1,1 @@
+ALTER TABLE "where"."zone_memberships" ADD COLUMN "priority" integer DEFAULT 0 NOT NULL;

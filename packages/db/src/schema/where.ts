@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   index,
+  integer,
   pgSchema,
   primaryKey,
   text,
@@ -24,6 +25,7 @@ export const zoneMemberships = whereSchema.table(
     geofenceId: bigint("geofence_id", { mode: "number" }).notNull(),
     personName: text("person_name").notNull(),
     zoneName: text("zone_name").notNull(),
+    priority: integer("priority").notNull().default(0),
     enteredAt: timestamp("entered_at", { withTimezone: true }).notNull(),
   },
   (t) => [

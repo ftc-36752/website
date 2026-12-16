@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6554a7fb-cfb9-44ee-94f0-af90577ba58a",
+  "prevIds": [
+    "9f06fc1b-7969-4064-8e1a-41e2a7e398ca"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "where",
+        "zone_memberships",
+        "priority"
+      ],
+      "writes": [
+        "s|col|where.zone_memberships.priority",
+        "n|col|where.zone_memberships.priority",
+        "e|col|where.zone_memberships.priority"
+      ],
+      "reads": [
+        "n|tbl|where.zone_memberships",
+        "n|sch|where"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "where",
+        "table": "zone_memberships",
+        "name": "priority",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
