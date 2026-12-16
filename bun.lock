@@ -37,7 +37,7 @@
         "typescript": "catalog:",
       },
     },
-    "apps/web": {
+    "apps/where": {
       "name": "@ftc-36752/where",
       "dependencies": {
         "@ftc-36752/api": "workspace:*",
@@ -281,7 +281,7 @@
 
     "@ftc-36752/ui": ["@ftc-36752/ui@workspace:packages/ui"],
 
-    "@ftc-36752/where": ["@ftc-36752/where@workspace:apps/web"],
+    "@ftc-36752/where": ["@ftc-36752/where@workspace:apps/where"],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 

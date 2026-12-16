@@ -1,4 +1,4 @@
-name: ftc-36752-apps
+name: website-dev
 
 services:
   traccar:
@@ -27,8 +27,8 @@ services:
     container_name: postgres
     image: postgres:18
     environment:
-      POSTGRES_DB: apps
-      POSTGRES_USER: apps
+      POSTGRES_DB: website
+      POSTGRES_USER: ftc_36752
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
